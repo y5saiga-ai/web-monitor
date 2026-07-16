@@ -1,0 +1,49 @@
+Python
+import requests
+from bs4 import BeautifulSoup
+import os
+
+# --- 設定 ---
+URL = "https://example.com"  # 監視したいURL
+DATA_FILE = "last_data.txt"  # 前回のデータを保存するファイル
+
+def get_target_content(url):
+    """Webページから監視対象のテキストを取得する"""
+    try:
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+        soup = BeautifulSoup(response.text, 'html.parser')
+        
+        # 監視したい要素（※対象サイトに合わせて変更します）
+        target_element = soup.find('div', id='main-content')
+        return target_element.get_text(strip=True) if target_element else "要素なし"
+    except Exception as e:
+        print(f"通信エラー: {e}")
+        return None
+
+def main():
+    print(f"監視対象: {URL}")
+    current_content = get_target_content(URL)
+    
+    if current_content is None:
+        return # エラー時は終了
+
+    # 前回のデータを読み込む
+    previous_content = ""
+    if os.path.exists(DATA_FILE):
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            previous_content = f.read()
+
+    # 比較する
+    if current_content != previous_content:
+        print(" 変更を検知しました！通知を送ります。")
+        # TODO: ここにLINEやSlackへ送る処理を追加できます
+        
+        # 新しいデータをファイルに上書き保存
+        with open(DATA_FILE, "w", encoding="utf-8") as f:
+            f.write(current_content)
+    else:
+        print("変更はありませんでした。")
+
+if __name__ == "__main__":
+    main()
